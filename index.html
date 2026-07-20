@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraction Trail — Adaptive Practice</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F2F6F3;
+    --paper: #FFFFFF;
+    --ink: #1E3A34;
+    --ink-soft: #4A5F59;
+    --line: #DCE6E1;
+    --leaf: #2F9E7A;
+    --leaf-dark: #1F7A5C;
+    --amber: #E2984B;
+    --gold: #F4C95D;
+    --gold-dark: #C99E2E;
+    --shadow: 0 2px 10px rgba(30,58,52,0.08), 0 1px 2px rgba(30,58,52,0.06);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 32px 16px 64px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 {
+    font-family: 'Baloo 2', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    color: var(--ink);
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  header p { color: var(--ink-soft); margin: 0; font-size: 0.95rem; }
+
+  .name-row {
+    display: flex; gap: 8px; justify-content: center; margin-top: 16px; flex-wrap: wrap;
+  }
+  .name-row input {
+    font-family: 'Inter', sans-serif;
+    padding: 9px 14px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    font-size: 0.9rem;
+    width: 220px;
+    background: var(--paper);
+  }
+  .name-row button {
+    font-family: 'Inter', sans-serif;
+    font-weight: 600;
+    padding: 9px 16px;
+    border-radius: 10px;
+    border: none;
+    background: var(--ink);
+    color: white;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+  .name-row button:hover { background: var(--leaf-dark); }
+
+  /* --- Skill trail --- */
+  .trail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 28px 0 24px;
+    padding: 0 6px;
+  }
+  .stone-wrap { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
+  .stone {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--paper);
+    border: 2.5px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 0.95rem;
+    color: var(--ink-soft);
+    z-index: 2;
+    transition: all 0.35s ease;
+  }
+  .stone.active { border-color: var(--leaf); color: var(--leaf-dark); box-shadow: 0 0 0 5px rgba(47,158,122,0.15); }
+  .stone.mastered { background: var(--gold); border-color: var(--gold-dark); color: #6b5310; }
+  .stone-label { font-size: 0.65rem; color: var(--ink-soft); margin-top: 6px; text-align: center; max-width: 70px; line-height: 1.15; }
+  .stone-connector {
+    position: absolute; top: 19px; left: 50%; width: 100%; height: 3px;
+    background: var(--line); z-index: 1;
+  }
+  .stone-wrap:last-child .stone-connector { display: none; }
+  .stone-connector.filled { background: var(--gold); }
+
+  /* --- Main card --- */
+  .card {
+    background: var(--paper);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 28px 26px;
+    margin-bottom: 20px;
+  }
+  .skill-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--leaf-dark);
+    background: #E8F5EF;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 14px;
+  }
+  .mastery-row { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .mastery-bar { flex: 1; height: 8px; background: var(--line); border-radius: 8px; overflow: hidden; }
+  .mastery-fill { height: 100%; background: linear-gradient(90deg, var(--leaf), var(--gold)); border-radius: 8px; transition: width 0.4s ease; }
+  .mastery-pct { font-family: 'IBM Plex Mono', monospace; font-size: 0.75rem; color: var(--ink-soft); min-width: 38px; text-align: right; }
+
+  .problem-area { display: flex; align-items: center; justify-content: center; gap: 18px; flex-wrap: wrap; margin: 22px 0; }
+  .frac-block { text-align: center; }
+  .frac-visual { display: flex; flex-direction: column; align-items: center; }
+  .frac-num, .frac-den {
+    font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 1.6rem; line-height: 1.1;
+  }
+  .frac-line { width: 34px; height: 3px; background: var(--ink); margin: 3px 0; border-radius: 2px; }
+  .op-symbol { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 1.8rem; color: var(--ink-soft); }
+  .bar-viz { display: flex; height: 22px; border-radius: 5px; overflow: hidden; border: 1.5px solid var(--line); margin-top: 8px; width: 110px; }
+  .bar-seg { flex: 1; border-right: 1px solid var(--line); }
+  .bar-seg:last-child { border-right: none; }
+  .bar-seg.fill { background: var(--leaf); }
+  .bar-seg.empty { background: var(--paper); }
+
+  .answer-row { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .answer-row .eq { font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 1.4rem; color: var(--ink-soft); }
+  .ans-frac { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .ans-frac input {
+    width: 62px; text-align: center; font-family: 'Baloo 2', sans-serif; font-weight: 700; font-size: 1.2rem;
+    border: 2px solid var(--line); border-radius: 8px; padding: 6px 4px; background: var(--bg);
+  }
+  .ans-frac input:focus { outline: none; border-color: var(--leaf); background: var(--paper); }
+  .single-input input { width: 90px; }
+
+  .submit-btn {
+    font-family: 'Inter', sans-serif; font-weight: 700; font-size: 0.95rem;
+    padding: 11px 24px; border-radius: 10px; border: none;
+    background: var(--leaf); color: white; cursor: pointer; margin-top: 20px; width: 100%;
+    transition: background 0.15s ease;
+  }
+  .submit-btn:hover { background: var(--leaf-dark); }
+  .submit-btn:disabled { background: #B7C6C1; cursor: default; }
+
+  .feedback {
+    margin-top: 18px; padding: 12px 16px; border-radius: 10px; font-size: 0.9rem; font-weight: 500;
+    display: none; align-items: center; gap: 8px;
+  }
+  .feedback.correct { background: #E8F5EF; color: var(--leaf-dark); display: flex; }
+  .feedback.incorrect { background: #FCF0DF; color: #92601E; display: flex; }
+  .feedback.done { background: #FCEFC6; color: #6b5310; display: flex; }
+
+  .theta-note {
+    text-align: center; font-family: 'IBM Plex Mono', monospace; font-size: 0.72rem;
+    color: var(--ink-soft); margin-top: 14px;
+  }
+
+  /* --- Log panel --- */
+  details.log-panel { background: var(--paper); border-radius: 14px; box-shadow: var(--shadow); padding: 16px 20px; }
+  details.log-panel summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; color: var(--ink); }
+  .log-actions { display: flex; gap: 8px; margin: 12px 0; }
+  .log-actions button {
+    font-family: 'Inter', sans-serif; font-size: 0.82rem; font-weight: 600;
+    padding: 7px 14px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--bg); cursor: pointer;
+  }
+  .log-actions button:hover { border-color: var(--leaf); color: var(--leaf-dark); }
+  table.log-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; font-family: 'IBM Plex Mono', monospace; }
+  table.log-table th, table.log-table td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  table.log-table th { color: var(--ink-soft); font-weight: 600; }
+  .empty-log { color: var(--ink-soft); font-size: 0.85rem; padding: 8px 0; }
+
+  footer { text-align: center; margin-top: 24px; font-size: 0.75rem; color: var(--ink-soft); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Fraction Trail 🪨</h1>
+    <p>Adaptive practice for adding and subtracting fractions with unlike denominators</p>
+    <div class="name-row">
+      <input id="studentName" type="text" placeholder="Student name or ID" />
+      <button onclick="startSession()">Start / Restart Session</button>
+    </div>
+  </header>
+
+  <div class="trail" id="trail"></div>
+
+  <div class="card" id="problemCard">
+    <span class="skill-tag" id="skillTag">—</span>
+    <div class="mastery-row">
+      <div class="mastery-bar"><div class="mastery-fill" id="masteryFill" style="width:0%"></div></div>
+      <span class="mastery-pct" id="masteryPct">0%</span>
+    </div>
+
+    <div id="problemArea"></div>
+    <div id="answerArea"></div>
+
+    <button class="submit-btn" id="submitBtn" onclick="submitAnswer()">Check Answer</button>
+    <div class="feedback" id="feedback"></div>
+    <div class="theta-note" id="thetaNote"></div>
+  </div>
+
+  <details class="log-panel">
+    <summary>Session log (for pilot data collection)</summary>
+    <div class="log-actions">
+      <button onclick="exportCSV()">Export CSV</button>
+      <button onclick="copyJSON()">Copy JSON</button>
+    </div>
+    <div id="logTableWrap"><div class="empty-log">No attempts yet. Answers you submit above will appear here.</div></div>
+  </details>
+
+  <footer>Prototype for Math 5389-115 — Bayesian Knowledge Tracing + 1PL IRT + Skill Graph</footer>
+</div>
+
+<script>
+/* =========================================================
+   MATH CORE — direct port of src/bkt.py, src/irt.py,
+   src/skill_graph.py, src/item_bank.py
+   ========================================================= */
+
+function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { [a, b] = [b, a % b]; } return a || 1; }
+function reduceFrac(n, d) { const g = gcd(n, d); return [n / g, d / g]; }
+
+// --- Skill graph ---
+const SKILLS = {
+  S1_like_denominators: { name: "Add/subtract, LIKE denominators", prereqs: [] },
+  S2_find_common_denom: { name: "Find a common denominator", prereqs: ["S1_like_denominators"] },
+  S3_add_unlike: { name: "Add, unlike denominators", prereqs: ["S2_find_common_denom"] },
+  S4_subtract_unlike: { name: "Subtract, unlike denominators", prereqs: ["S2_find_common_denom"] },
+  S5_simplify_result: { name: "Simplify to lowest terms", prereqs: ["S3_add_unlike", "S4_subtract_unlike"] },
+};
+const SKILL_ORDER = ["S1_like_denominators", "S2_find_common_denom", "S3_add_unlike", "S4_subtract_unlike", "S5_simplify_result"];
+
+function prereqsMet(skillId, masteredSet) {
+  return SKILLS[skillId].prereqs.every(p => masteredSet.has(p));
+}
+function nextAvailableSkills(masteredSet) {
+  return SKILL_ORDER.filter(sid => !masteredSet.has(sid) && prereqsMet(sid, masteredSet));
+}
+
+// --- Bayesian Knowledge Tracing (Corbett & Anderson, 1994) ---
+class BKT {
+  constructor(pInit = 0.30, pTransit = 0.25, pSlip = 0.10, pGuess = 0.20, threshold = 0.95) {
+    this.pL = pInit; this.T = pTransit; this.S = pSlip; this.G = pGuess; this.threshold = threshold;
+  }
+  update(correct) {
+    let num, den;
+    if (correct) { num = this.pL * (1 - this.S); den = num + (1 - this.pL) * this.G; }
+    else { num = this.pL * this.S; den = num + (1 - this.pL) * (1 - this.G); }
+    const pGivenEvidence = num / den;
+    this.pL = pGivenEvidence + (1 - pGivenEvidence) * this.T;
+    return this.pL;
+  }
+  hasMastered() { return this.pL >= this.threshold; }
+}
+
+// --- 1PL IRT ---
+function probCorrect(theta, b) { return 1 / (1 + Math.exp(-(theta - b))); }
+function masteryToTheta(p) { const c = Math.min(Math.max(p, 1e-6), 1 - 1e-6); return Math.log(c / (1 - c)); }
+function selectNextItem(theta, candidates, usedIds) {
+  const pool = candidates.filter(it => !usedIds.has(it.id)) ;
+  const list = pool.length ? pool : candidates; // allow repeats if bank exhausted
+  return list.reduce((best, it) => Math.abs(it.b - theta) < Math.abs(best.b - theta) ? it : best);
+}
+
+// --- Item bank (mirrors src/item_bank.py) ---
+const ITEM_BANK = [
+  { id:"i1", skill:"S1_like_denominators", type:"add", n1:1,d1:5,n2:2,d2:5, b:-1.5 },
+  { id:"i2", skill:"S1_like_denominators", type:"subtract", n1:4,d1:7,n2:1,d2:7, b:-1.2 },
+  { id:"i3", skill:"S1_like_denominators", type:"add", n1:3,d1:8,n2:2,d2:8, b:-1.0 },
+
+  { id:"i4", skill:"S2_find_common_denom", type:"lcd", n1:1,d1:4,n2:1,d2:6, b:-0.4 },
+  { id:"i5", skill:"S2_find_common_denom", type:"lcd", n1:2,d1:3,n2:1,d2:5, b:-0.1 },
+  { id:"i6", skill:"S2_find_common_denom", type:"lcd", n1:3,d1:8,n2:5,d2:12, b:0.2 },
+
+  { id:"i7", skill:"S3_add_unlike", type:"add", n1:1,d1:3,n2:1,d2:4, b:0.3 },
+  { id:"i8", skill:"S3_add_unlike", type:"add", n1:2,d1:5,n2:1,d2:3, b:0.6 },
+  { id:"i9", skill:"S3_add_unlike", type:"add", n1:3,d1:8,n2:5,d2:12, b:0.9 },
+
+  { id:"i10", skill:"S4_subtract_unlike", type:"subtract", n1:2,d1:3,n2:1,d2:4, b:0.5 },
+  { id:"i11", skill:"S4_subtract_unlike", type:"subtract", n1:5,d1:6,n2:2,d2:5, b:0.8 },
+  { id:"i12", skill:"S4_subtract_unlike", type:"subtract", n1:7,d1:8,n2:3,d2:5, b:1.1 },
+
+  { id:"i13", skill:"S5_simplify_result", type:"simplify", n1:6,d1:8, b:-0.2 },
+  { id:"i14", skill:"S5_simplify_result", type:"simplify", n1:9,d1:12, b:0.1 },
+  { id:"i15", skill:"S5_simplify_result", type:"simplify", n1:10,d1:15, b:0.3 },
+];
+function itemsForSkill(skillId) { return ITEM_BANK.filter(it => it.skill === skillId); }
+
+function lcm(a,b){ return (a*b)/gcd(a,b); }
+function correctAnswer(item) {
+  if (item.type === "lcd") return { integer: lcm(item.d1, item.d2) };
+  if (item.type === "simplify") { const [n,d] = reduceFrac(item.n1, item.d1); return { n, d }; }
+  const L = lcm(item.d1, item.d2);
+  const a = item.n1 * (L / item.d1), c = item.n2 * (L / item.d2);
+  const raw = item.type === "add" ? a + c : a - c;
+  const [n,d] = reduceFrac(raw, L);
+  return { n, d };
+}
+
+/* =========================================================
+   SESSION STATE + UI
+   ========================================================= */
+let mastered = new Set();
+let currentSkill = null;
+let tracer = null;
+let currentItem = null;
+let usedIds = new Set();
+let attemptNum = 0;
+let log = [];
+let studentId = "anonymous";
+
+function startSession() {
+  studentId = document.getElementById('studentName').value.trim() || "anonymous";
+  mastered = new Set();
+  log = [];
+  usedIds = new Set();
+  renderLog();
+  advanceSkill();
+}
+
+function advanceSkill() {
+  const avail = nextAvailableSkills(mastered);
+  if (!avail.length) { renderComplete(); return; }
+  currentSkill = avail[0];
+  tracer = new BKT();
+  attemptNum = 0;
+  renderTrail();
+  nextItem();
+}
+
+function nextItem() {
+  const theta = masteryToTheta(tracer.pL);
+  currentItem = selectNextItem(theta, itemsForSkill(currentSkill), usedIds);
+  usedIds.add(currentItem.id);
+  renderProblem(theta);
+}
+
+function renderTrail() {
+  const trail = document.getElementById('trail');
+  trail.innerHTML = "";
+  SKILL_ORDER.forEach((sid, i) => {
+    const wrap = document.createElement('div');
+    wrap.className = "stone-wrap";
+    const isMastered = mastered.has(sid);
+    const isActive = sid === currentSkill;
+    wrap.innerHTML = `
+      <div class="stone-connector ${isMastered ? 'filled' : ''}"></div>
+      <div class="stone ${isMastered ? 'mastered' : ''} ${isActive ? 'active' : ''}">${isMastered ? '★' : i+1}</div>
+      <div class="stone-label">${SKILLS[sid].name}</div>
+    `;
+    trail.appendChild(wrap);
+  });
+}
+
+function fracVizHTML(n, d, cls) {
+  let segs = "";
+  for (let i = 0; i < d; i++) segs += `<div class="bar-seg ${i < n ? 'fill' : 'empty'}"></div>`;
+  return `<div class="frac-block">
+    <div class="frac-visual"><span class="frac-num">${n}</span><div class="frac-line"></div><span class="frac-den">${d}</span></div>
+    <div class="bar-viz">${segs}</div>
+  </div>`;
+}
+
+function renderProblem(theta) {
+  document.getElementById('skillTag').textContent = SKILLS[currentSkill].name;
+  const pct = Math.round(tracer.pL * 100);
+  document.getElementById('masteryFill').style.width = pct + "%";
+  document.getElementById('masteryPct').textContent = pct + "%";
+  document.getElementById('feedback').style.display = "none";
+  document.getElementById('thetaNote').textContent =
+    `item difficulty b = ${currentItem.b.toFixed(2)}  |  ability estimate θ = ${theta.toFixed(2)}  |  attempt ${attemptNum + 1}`;
+
+  const area = document.getElementById('problemArea');
+  const ansArea = document.getElementById('answerArea');
+  area.className = "problem-area";
+
+  if (currentItem.type === "add" || currentItem.type === "subtract") {
+    const opSym = currentItem.type === "add" ? "+" : "−";
+    area.innerHTML = fracVizHTML(currentItem.n1, currentItem.d1) +
+      `<span class="op-symbol">${opSym}</span>` + fracVizHTML(currentItem.n2, currentItem.d2);
+    ansArea.innerHTML = `<div class="answer-row"><span class="eq">=</span>
+      <div class="ans-frac"><input type="number" id="ansN" placeholder="num"><div class="frac-line"></div><input type="number" id="ansD" placeholder="den"></div>
+    </div>`;
+  } else if (currentItem.type === "lcd") {
+    area.innerHTML = fracVizHTML(currentItem.n1, currentItem.d1) +
+      `<span class="op-symbol" style="font-size:1.1rem;">and</span>` + fracVizHTML(currentItem.n2, currentItem.d2);
+    ansArea.innerHTML = `<div class="answer-row"><span class="eq">LCD =</span>
+      <div class="ans-frac single-input"><input type="number" id="ansInt" placeholder="?"></div>
+    </div>`;
+  } else if (currentItem.type === "simplify") {
+    area.innerHTML = `<span class="op-symbol" style="font-size:1.1rem;">Simplify</span>` + fracVizHTML(currentItem.n1, currentItem.d1);
+    ansArea.innerHTML = `<div class="answer-row"><span class="eq">=</span>
+      <div class="ans-frac"><input type="number" id="ansN" placeholder="num"><div class="frac-line"></div><input type="number" id="ansD" placeholder="den"></div>
+    </div>`;
+  }
+  document.getElementById('submitBtn').disabled = false;
+}
+
+function submitAnswer() {
+  const correct = correctAnswer(currentItem);
+  let isCorrect = false;
+  if (currentItem.type === "lcd") {
+    const v = parseInt(document.getElementById('ansInt').value, 10);
+    isCorrect = v === correct.integer;
+  } else {
+    const n = parseInt(document.getElementById('ansN').value, 10);
+    const d = parseInt(document.getElementById('ansD').value, 10);
+    if (!isNaN(n) && !isNaN(d) && d !== 0) {
+      const [rn, rd] = reduceFrac(n, d);
+      isCorrect = rn === correct.n && rd === correct.d;
+    }
+  }
+
+  attemptNum++;
+  const newP = tracer.update(isCorrect);
+  const pct = Math.round(newP * 100);
+  document.getElementById('masteryFill').style.width = pct + "%";
+  document.getElementById('masteryPct').textContent = pct + "%";
+
+  log.push({
+    student: studentId, skill: currentSkill, item: currentItem.id, attempt: attemptNum,
+    itemDifficulty: currentItem.b, correct: isCorrect, masteryAfter: newP.toFixed(4),
+    timestamp: new Date().toISOString()
+  });
+  renderLog();
+
+  const fb = document.getElementById('feedback');
+  fb.className = "feedback " + (isCorrect ? "correct" : "incorrect");
+  const correctStr = currentItem.type === "lcd" ? correct.integer : `${correct.n}/${correct.d}`;
+  fb.innerHTML = isCorrect
+    ? `✅ Correct! Mastery updated to ${pct}%.`
+    : `❌ Not quite — correct answer was ${correctStr}. Mastery updated to ${pct}%.`;
+
+  document.getElementById('submitBtn').disabled = true;
+
+  setTimeout(() => {
+    if (tracer.hasMastered()) {
+      mastered.add(currentSkill);
+      fb.className = "feedback done";
+      fb.innerHTML = `⭐ Skill mastered after ${attemptNum} attempt(s)! Moving to the next stone on the trail…`;
+      renderTrail();
+      setTimeout(advanceSkill, 1400);
+    } else if (attemptNum >= 12) {
+      fb.innerHTML += ` — routed to a worked example after 12 attempts (prototype stops here).`;
+    } else {
+      nextItem();
+    }
+  }, 900);
+}
+
+function renderComplete() {
+  document.getElementById('skillTag').textContent = "All skills mastered!";
+  document.getElementById('problemArea').innerHTML = "";
+  document.getElementById('answerArea').innerHTML = `<p style="text-align:center; color:var(--ink-soft);">🎉 Every stone on the trail is filled in. Session complete.</p>`;
+  document.getElementById('submitBtn').style.display = "none";
+  document.getElementById('thetaNote').textContent = "";
+}
+
+function renderLog() {
+  const wrap = document.getElementById('logTableWrap');
+  if (!log.length) { wrap.innerHTML = `<div class="empty-log">No attempts yet. Answers you submit above will appear here.</div>`; return; }
+  let rows = log.map(r => `<tr><td>${r.skill.replace('_',' ')}</td><td>${r.item}</td><td>${r.attempt}</td><td>${r.itemDifficulty}</td><td>${r.correct ? 'Y' : 'N'}</td><td>${r.masteryAfter}</td></tr>`).join("");
+  wrap.innerHTML = `<table class="log-table"><thead><tr><th>Skill</th><th>Item</th><th>#</th><th>b</th><th>Correct</th><th>P(L)</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function exportCSV() {
+  if (!log.length) return;
+  const headers = Object.keys(log[0]);
+  const csv = [headers.join(",")].concat(log.map(r => headers.map(h => r[h]).join(","))).join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `fraction_trail_${studentId}_${Date.now()}.csv`;
+  a.click();
+}
+function copyJSON() {
+  if (!log.length) return;
+  navigator.clipboard.writeText(JSON.stringify(log, null, 2));
+  alert("Session log copied to clipboard as JSON.");
+}
+
+// initial render
+renderTrail();
+</script>
+</body>
+</html>
